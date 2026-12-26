@@ -9,6 +9,8 @@ on:
     tags: ['*']
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -22,7 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         version:
-          - '1.10'
           - '1'
           - 'nightly'
         os:
@@ -33,12 +34,16 @@ jobs:
         exclude:
           - version: 'nightly'
             os: macOS-latest
+        # The oldest Julia version allowed by the compat entry in Project.toml.
+        include:
+          - version: 'min'
+            os: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: julia-actions/setup-julia@v2
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-      - uses: julia-actions/cache@v2
+      - uses: julia-actions/cache@v3
       - uses: julia-actions/julia-buildpkg@v1
         continue-on-error: ${{ matrix.version == 'nightly' }}
       - uses: julia-actions/julia-runtest@v1
