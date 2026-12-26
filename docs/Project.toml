@@ -1,2 +1,9 @@
 [deps]
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+TaylorFourierTransform = "b7963979-8425-4501-99b9-c790a878aaaf"
+
+[sources]
+TaylorFourierTransform = {path = ".."}
+
+[compat]
+Documenter = "1"

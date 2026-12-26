@@ -87,5 +87,10 @@ TaylorFourierTransform.signal(sol::TaylorFourierTransform.AbstractDTFTSolution, 
 
 ## Error
 ```@docs
-TaylorFourierTransform.error(sol::TaylorFourierTransform.AbstractDTFTSolution)
+Base.error(sol::TaylorFourierTransform.AbstractDTFTSolution)
+```
+
+## Interior
+```@docs
+interior
 ```

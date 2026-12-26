@@ -7,7 +7,10 @@
 ################################################################################
 
 """
-TaylorFourierTransform.ftft(prob::AbstractDTFTProblem)
+    TaylorFourierTransform.ftft(prob::AbstractDTFTProblem)
+
+Function to obtain the fast Taylor-Fourier transform, all harmonics at once for 
+each sample. Its result equals that of [`tft`](@ref).
 
 Input:
 - `prob::AbstractDTFTProblem`   | DTFT problem struct
@@ -18,34 +21,37 @@ Output:
 ftft(prob::AbstractDTFTProblem) = DTFTSolution(fast_estimator(prob), prob)
 
 """
-TaylorFourierTransform.ftft(s::Vector{<:Number}, t::Vector{<:Number}, D::Int, F::Real, K::Int)
+    TaylorFourierTransform.ftft(s::AbstractVector{<:Number}, t::AbstractVector{<:Real}, D::Int, F::Real, K::Int)
+
+Without harmonic numbers `h`, all harmonics up to the Nyquist frequency are 
+considered.
 
 Input:
-- `s::Vector{<:Number}` | discrete signal [?]
-- `t::Vector{<:Number}` | discrete time [s]
-- `D::Int`              | maximum degree of the derivatives [-]
-- `F::Real`             | fundamental frequency [Hz]
-- `K::Int`              | degree of the o-spline [-]
+- `s::AbstractVector{<:Number}`     | discrete signal [?]
+- `t::AbstractVector{<:Real}`       | discrete time [s]
+- `D::Int`                          | maximum degree of the derivatives [-]
+- `F::Real`                         | fundamental frequency [Hz]
+- `K::Int`                          | degree of the o-spline [-]
 
 Output:
-- `sol::DTFTSolution`   | DTFT solution struct
+- `sol::DTFTSolution`               | DTFT solution struct
 """
-ftft(s::Vector{<:Number}, t::Vector{<:Number}, D::Int, F::Number, K::Int) =
-    ftft(build_problem(s, t, D, F, K)) 
+ftft(s::AbstractVector{<:Number}, t::AbstractVector{<:Real}, D::Int, F::Real, K::Int) =
+    ftft(build_problem(s, t, D, F, K))
 
 """
-TaylorFourierTransform.ftft(s::Vector{<:Number}, t::Vector{<:Number}, h::Vector{<:Int}, D::Int, F::Real, K::Int)
-    
+    TaylorFourierTransform.ftft(s::AbstractVector{<:Number}, t::AbstractVector{<:Real}, h::AbstractVector{<:Integer}, D::Int, F::Real, K::Int)
+
 Input:
-- `s::Vector{<:Number}` | discrete signal [?]
-- `t::Vector{<:Number}` | discrete time [s]
-- `h::Vector{<:Int}`    | harmonic numbers [-]
-- `D::Int`              | maximum degree of the derivatives [-]
-- `F::Real`             | fundamental frequency [Hz]
-- `K::Int`              | degree of the o-spline [-]
-    
+- `s::AbstractVector{<:Number}`     | discrete signal [?]
+- `t::AbstractVector{<:Real}`       | discrete time [s]
+- `h::AbstractVector{<:Integer}`    | harmonic numbers [-]
+- `D::Int`                          | maximum degree of the derivatives [-]
+- `F::Real`                         | fundamental frequency [Hz]
+- `K::Int`                          | degree of the o-spline [-]
+
 Output:
-- `sol::DTFTSolution`   | DTFT solution struct
+- `sol::DTFTSolution`               | DTFT solution struct
 """
-ftft(s::Vector{<:Number}, t::Vector{<:Number}, h::Vector{<:Int}, D::Int, F::Number, K::Int) =
-    ftft(build_problem(s, t, h, D, F, K)) 
+ftft(s::AbstractVector{<:Number}, t::AbstractVector{<:Real}, h::AbstractVector{<:Integer}, D::Int, F::Real, K::Int) =
+    ftft(build_problem(s, t, h, D, F, K))

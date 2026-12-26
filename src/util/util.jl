@@ -8,14 +8,38 @@
 
 # checks
 function check_sol(sol, D, H)
-    sol.prob.D >= D || Base.error("the required Dth-degree derivative is unavailable")
-    H in sol.prob.h || Base.error("the required Hth-harmonic phasor is unavailable")
+    0 <= D <= sol.prob.D || throw(ArgumentError("the derivative of degree $D is unavailable, the solution holds the degrees 0:$(sol.prob.D)"))
+    haskey(sol.X, H)     || throw(ArgumentError("the phasor of harmonic $H is unavailable, the solution holds the harmonics $(sol.prob.h)"))
+end
+
+# interior
+"""
+    TaylorFourierTransform.interior(sol::TaylorFourierTransform.AbstractDTFTSolution)
+    TaylorFourierTransform.interior(prob::TaylorFourierTransform.AbstractDTFTProblem)
+
+Function to obtain the range of samples for which the o-spline, which spans K+1 
+fundamental cycles, lies within the discrete time.
+
+Outside this range, i.e., for about (K+1)/2 cycles at both ends of the signal, the 
+transform takes the signal to be zero beyond the discrete time, and its result is
+not accurate unless the signal is indeed zero there. The range is empty if the 
+signal is shorter than K+1 cycles.
+"""
+interior(sol::AbstractDTFTSolution) = interior(sol.prob)
+function interior(prob::AbstractDTFTProblem)
+    J, M = (prob.K + 1) * prob.N, center(prob.K, prob.N)
+
+    return (J - M):(length(prob.s) - M)
 end
 
 # frequency and angular frequency
 F(sol)   = sol.prob.F
 F(sol,H) = H * F(sol)
 ω(sol,H) = 2.0 * pi * F(sol,H) 
+
+# number of phasors in the signal of a harmonic: the phasor and its conjugate, which
+# coincide at the Nyquist frequency
+nξ(sol,H) = 2 * H == sol.prob.N ? 1.0 : 2.0
 
 # amplitude
 """
@@ -39,6 +63,10 @@ Hth-harmonic phasor.
         aₕ⁽¹⁾(t) = ℜ[2 ⋅ ξₕ⁽¹⁾(t) ⋅ exp(-im ⋅ ϕₕ⁽⁰⁾(t))] ∈ 𝐑
         aₕ⁽²⁾(t) = ℜ[2 ⋅ ξₕ⁽²⁾(t) ⋅ exp(-im ⋅ ϕₕ⁽⁰⁾(t))] + aₕ⁽⁰⁾(t) ⋅ ϕₕ⁽¹⁾(t)² ∈ 𝐑
 
+At the Nyquist frequency, i.e., h = N/2, the phasor and its conjugate coincide and
+the factor 2 is dropped, for the phase and signal as well. Derivatives of a degree
+higher than two are not supported, `nothing` is returned.
+
 See: [Assessing Synchrophasor Estimates of an Event Captured by a Phasor 
 Measurement Unit, pg. 3112](https://ieeexplore.ieee.org/document/9239915)
 
@@ -52,9 +80,9 @@ Output:
 """
 function amplitude(sol::AbstractDTFTSolution, D::Int=0, H::Int=1)
     H == 0 && return ξ(sol,D,H)
-    D == 0 && return abs.(2.0 .* ξ(sol,0,H))
-    D == 1 && return real.(2.0 .* ξ(sol,1,H) .* exp.(-im .* ϕ(sol,0,H)))
-    D == 2 && return real.(2.0 .* ξ(sol,2,H) .* exp.(-im .* ϕ(sol,0,H))) .+
+    D == 0 && return abs.(nξ(sol,H) .* ξ(sol,0,H))
+    D == 1 && return real.(nξ(sol,H) .* ξ(sol,1,H) .* exp.(-im .* ϕ(sol,0,H)))
+    D == 2 && return real.(nξ(sol,H) .* ξ(sol,2,H) .* exp.(-im .* ϕ(sol,0,H))) .+
                         a(sol,0,H) .* ϕ(sol,1,H).^2
     return nothing
 end
@@ -77,7 +105,7 @@ Hth-harmonic phasor.
     ∀ h ∈ {0}:
         ϕ₀⁽ᴰ⁾(t) = 0.0
     ∀ h ∉ {0}:
-        ϕₕ⁽⁰⁾(t) = ∠[pₕ⁽⁰⁾(t)] ∈ [-π,π]
+        ϕₕ⁽⁰⁾(t) = ∠[ξₕ⁽⁰⁾(t)] ∈ [-π,π]
         ϕₕ⁽¹⁾(t) = ℑ[2 ⋅ ξₕ⁽¹⁾(t) ⋅ exp(-im ⋅ ϕₕ⁽⁰⁾(t))] / aₕ⁽⁰⁾(t) ∈ 𝐑
         ϕₕ⁽²⁾(t) = {ℑ[2 ⋅ ξₕ⁽²⁾(t) ⋅ exp(-im ⋅ ϕₕ⁽⁰⁾(t))] - 2 ⋅ aₕ⁽¹⁾(t) ⋅ ϕₕ⁽¹⁾(t)} / aₕ⁽⁰⁾(t) ∈ 𝐑
 
@@ -95,9 +123,9 @@ Output:
 function phase(sol::AbstractDTFTSolution, D::Int=0, H::Int=1)
     H == 0 && return zero(ξ(sol,D,H))
     D == 0 && return Base.angle.(ξ(sol,0,H))
-    D == 1 && return imag.(2.0 .* ξ(sol,1,H) .* exp.(-im .* ϕ(sol,0,H))) ./
+    D == 1 && return imag.(nξ(sol,H) .* ξ(sol,1,H) .* exp.(-im .* ϕ(sol,0,H))) ./
                         a(sol,0,H)
-    D == 2 && return (imag.(2.0 .* ξ(sol,2,H) .* exp.(-im .* ϕ(sol,0,H))) .-
+    D == 2 && return (imag.(nξ(sol,H) .* ξ(sol,2,H) .* exp.(-im .* ϕ(sol,0,H))) .-
                         2.0 .* a(sol,1,H) .* ϕ(sol,1,H)) ./ a(sol,0,H)
     return nothing
 end
@@ -107,7 +135,7 @@ end
     TaylorFourierTransform.φ(sol::TaylorFourierTransform.AbstractDTFTSolution, D::Int=0, H::Int=1)
 
 Shorthand function to obtain the anti-rotating phase of the Dth-degree 
-derivative of the Hth-harmonic phasor, dispatching to `angle(sol,D,H)`.
+derivative of the Hth-harmonic phasor, dispatching to `ar_phase(sol,D,H)`.
 """
 φ(sol::AbstractDTFTSolution, D::Int=0, H::Int=1) = ar_phase(sol,D,H)
 
@@ -138,9 +166,9 @@ Output:
 function ar_phase(sol::AbstractDTFTSolution, D::Int=0, H::Int=1)
     H == 0 && return zero(ψ(sol,D,H))
     D == 0 && return Base.angle.(ψ(sol,0,H)) 
-    D == 1 && return imag.(2.0 .* ψ(sol,1,H) .* exp.(-im .* φ(sol,0,H))) ./ 
+    D == 1 && return imag.(nξ(sol,H) .* ψ(sol,1,H) .* exp.(-im .* φ(sol,0,H))) ./ 
                         a(sol,0,H)
-    D == 2 && return (imag.(2.0 .* ψ(sol,2,H) .* exp.(-im .* φ(sol,0,H))) .-
+    D == 2 && return (imag.(nξ(sol,H) .* ψ(sol,2,H) .* exp.(-im .* φ(sol,0,H))) .-
                         2.0 .* a(sol,1,H) .* φ(sol,1,H)) ./ a(sol,0,H)
     return nothing
 end
@@ -161,9 +189,6 @@ Function to obtain the frequency of the zeroth-degree derivative of the
 Hth-harmonic phasor.
 
     fₕ(t) = Fₕ + ϕₕ⁽¹⁾(t) / (2 π) ∈ 𝐑⁺
-
-See: [Fast Taylor-Fourier Transform for Monitoring Modern Power Grids with 
-Real-Time Dynamic Harmonic Estimation](tbp)
 
 Input:
 - `sol::AbstractDTFTSolution`   | DTFT solution struct [-]
@@ -191,20 +216,17 @@ r(sol::AbstractDTFTSolution, H::Int=1) = rocof(sol,H)
 Function to obtain the rate-of-change-of-frequency of the zeroth-degree 
 derivative of the Hth-harmonic phasor.
 
-    rₕ(t) = ϕₕ⁽²⁾(t) / (2 π)² ∈ 𝐑
-
-See: [Fast Taylor-Fourier Transform for Monitoring Modern Power Grids with 
-Real-Time Dynamic Harmonic Estimation](tbp)
+    rₕ(t) = dfₕ(t)/dt = ϕₕ⁽²⁾(t) / (2 π) ∈ 𝐑
 
 Input:
 - `sol::AbstractDTFTSolution`   | DTFT solution struct [-]
 - `H::Int`                      | harmonic number [-], default=1
     
 Output:
-- `r::Vector{<:Real}`           | rocof rₕ(t) [Hz²]
+- `r::Vector{<:Real}`           | rocof rₕ(t) [Hz/s]
 """
 rocof(sol::AbstractDTFTSolution, H::Int=1) = 
-    ϕ(sol,2,H) ./ (2 * pi)^2
+    ϕ(sol,2,H) ./ (2 * pi)
 
 # dynamic phasor
 """
@@ -299,7 +321,7 @@ Function to obtain the Hth-harmonic signal.
     ∀ h ∉ {0}: 
         sₕ(t) = ℜ[ξₕ⁽⁰⁾(t) + conj(ξₕ⁽⁰⁾(t))] ∈ 𝐑
 
-Note: In its essence, the real operator `ℜ[]`` is unnecessary, however, it is 
+Note: In its essence, the real operator `ℜ[]` is unnecessary, however, it is 
 used to convert the complex number `x + j0` to a real number `x`. 
 
 Input:
@@ -310,13 +332,14 @@ Output:
 - `s::Vector{<:Real}`           | signal sₕ(t) [?]
 """
 signal(sol::AbstractDTFTSolution, H::Int) =
-    ifelse(H == 0, ξ(sol,0,H), real(ξ(sol,0,H) + conj(ξ(sol,0,H))))
+    H == 0 ? ξ(sol,0,H) : nξ(sol,H) .* real.(ξ(sol,0,H))
 
 # error
 """
-    TaylorFourierTransform.error(sol::TaylorFourierTransform.AbstractDTFTSolution)
+    error(sol::TaylorFourierTransform.AbstractDTFTSolution)
 
-Function to obtain the error between the input and computed signal.
+Function to obtain the error between the input and computed signal. It is a method
+of `Base.error`, so that `error` keeps its usual meaning for a message.
 
 Input:
 - `sol::AbstractDTFTSolution`   | DTFT solution struct [-]
@@ -324,4 +347,4 @@ Input:
 Output:
 - `e::Vector{<:Real}`           | error [?]
 """
-error(sol::TaylorFourierTransform.AbstractDTFTSolution) = sol.prob.s .- signal(sol)
+Base.error(sol::AbstractDTFTSolution) = sol.prob.s .- signal(sol)
