@@ -20,7 +20,14 @@ atol = 1e-6
 
 @testset "TaylorFourierTransform.jl" begin
 
+    include("core/ospline.jl")
+    include("core/estimator.jl")
+
+    include("types/dtft.jl")
+
     include("prob/tft.jl")
     include("prob/ftft.jl")
+
+    include("util/util.jl")
 
 end

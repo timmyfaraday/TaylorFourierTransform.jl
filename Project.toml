@@ -1,23 +1,23 @@
 name = "TaylorFourierTransform"
 uuid = "b7963979-8425-4501-99b9-c790a878aaaf"
+version = "0.2.0"
 authors = ["Tom Van Acker", "Jose Antonio de la O Serna"]
-version = "0.1.0"
 
 [deps]
 DSP = "717857b8-e6f2-59f4-9121-6e50c889abd2"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
-ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Polynomials = "f27b6e38-b328-58d1-80ce-0feddd5e7a45"
 
 [compat]
-DSP = "0.7"
+DSP = "0.7, 0.8"
 FFTW = "1.4.6"
-ForwardDiff = "0.10"
-Polynomials = "3.0"
-julia = "1.6"
+ForwardDiff = "0.10, 1"
+Polynomials = "3, 4"
+julia = "1.10"
 
 [extras]
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test"]
+test = ["ForwardDiff", "Test"]

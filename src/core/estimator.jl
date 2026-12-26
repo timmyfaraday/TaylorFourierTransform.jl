@@ -8,78 +8,89 @@
 
 """
     TaylorFourierTransform.harmonic_estimator(prob::AbstractDTFTProblem, H::Int)
+    TaylorFourierTransform.harmonic_estimator(prob::AbstractDTFTProblem, H::Int, Φ::Matrix{<:Real})
 
 Function to obtain the up-to-Dth-degree derivative of the Hth-harmonic dynamic 
-phasor.
+phasor, by convolution of the signal with the bandpass filter of that harmonic.
+
+The signal is taken to be zero outside the discrete time, see [`interior`](@ref).
 
 Input:
 - `prob::AbstractDTFTProblem`   | DTFT problem struct
 - `H::Int`                      | harmonic number [-]
+- `Φ::Matrix{<:Real}`           | samples of the o-spline and its derivatives,
+                                | default=`sample_ospline(prob.D, prob.K, prob.N)`
 
 Output:
 - `X::Matrix{<:Complex}`        | up-to-Dth-degree derivative of the 
                                 | Hth-harmonic dynamic phasor
 """
-function harmonic_estimator(prob::AbstractDTFTProblem, H::Int)
-    # define the extended normalized time range `rU`
-    Δu  = 1 / prob.N
-    rU  = 0.0:Δu:(prob.K + 1 - Δu)
+harmonic_estimator(prob::AbstractDTFTProblem, H::Int) =
+    harmonic_estimator(prob, H, sample_ospline(prob.D, prob.K, prob.N))
 
-    # samples of up-to-Dth-degree derivative of the Kth-degree o-spline `Φ`
-    Φ   = sample_ospline(prob.D, prob.K, prob.N)
-    # update `Φ` to reflect the samples of up-to-Dth-degree derivative of the 
-    # Hth-harmonic bandpass filter
-    Y   = Φ .* exp.((2 * pi * im * H) .* rU) ./ prob.N .* 
-            (prob.F).^collect(0:prob.D)'
+function harmonic_estimator(prob::AbstractDTFTProblem, H::Int, Φ::Matrix{<:Real})
+    # sample index of the center of the o-spline
+    M   = center(prob.K, prob.N)
 
-    # define the appropriate range in the convolution `rC` using an offset `O`:
-    # if (K+1)*N is even    → O = ((K+1)*N) / 2 + 1
-    # if (K+1)*N is oneven  → O = ((K+1)*N - 1) / 2 + 1
-    # NB: the Julia DSP pkg does not allow for the keyword 'same' in its conv-
-    # function, as is the case in MATLAB, the range `rC` mimics that behavior
-    O   = floor(Int, ((prob.K + 1) * prob.N) / 2) + 1 
-    rC  = O:O+length(prob.s)-1
+    # modulation of the o-spline to the Hth harmonic. Its phase is zero at the 
+    # center of the o-spline, for every o-spline degree K and number of samples N 
+    E   = [cispi(2 * mod(H * (j - M), prob.N) / prob.N) for j in 0:(size(Φ, 1) - 1)]
+
+    # range of the convolution which aligns the center of the filter and the 
+    # signal, comparable to the keyword 'same' of the MATLAB conv-function 
+    rC  = (M + 1):(M + length(prob.s))
     
     # return the up-to-Dth-degree derivative of the H-th harmonic dynamic phasor
-    return _DSP.conv(prob.s, Y)[rC, :] 
+    return reduce(hcat, [_DSP.conv(prob.s, Φ[:, nd + 1] .* E .* (prob.F^nd / prob.N))[rC] 
+                            for nd in 0:prob.D])
 end
 
 """
     TaylorFourierTransform.fast_estimator(prob::AbstractDTFTProblem)
 
-Function to obtain the Fast Taylor Fourier transform FTFT. Uses the samples of 
-the up-to-Dth-degree derivatives of Kth-degree o-spline in matrix Φ.
+Function to obtain the Fast Taylor Fourier transform FTFT: at every sample, the 
+signal is weighted by the o-spline, folded onto one fundamental cycle, and passed
+through the fast Fourier transform, which gives all harmonics at once.
+
+The result equals that of [`harmonic_estimator`](@ref), including the samples at
+both ends of the signal.
 
 Input:
 - `prob::AbstractDTFTProblem`       | DTFT problem struct
 
 Output:
-- `X::Dict{Int,Matrix{<:Complex}}`  | dictionary contain up-to-Dth-degree 
+- `X::Dict{Int,Matrix{<:Complex}}`  | dictionary containing the up-to-Dth-degree 
                                     | derivative of the dynamic phasors for the
-                                    | full set of harmonics
+                                    | set of harmonics
 """
 function fast_estimator(prob::AbstractDTFTProblem)
-    # initialize a matrix of the size (|s|,|h|,D) to store the up-to-Dth-degree 
-    # derivative of the dynamic phasors for the full set of harmonics
-    X   = zeros(Number, length(prob.s), prob.N, prob.D+1)
+    s, h, D, K, N = prob.s, prob.h, prob.D, prob.K, prob.N
 
-    # samples of up-to-Dth-degree derivative of the Kth-degree o-spline `Φ`
-    Φ   = sample_ospline(prob.D, prob.K, prob.N)
+    # samples of the up-to-Dth-degree derivative of the Kth-degree o-spline `Φ`,
+    # scaled to the derivatives with respect to time
+    Φ   = sample_ospline(D, K, N) .* (prob.F .^ (0:D))' ./ N
+    # sample index of the center of the o-spline
+    M   = center(K, N)
 
-    # determine the shift to center the 'current' signal point
-    Δs  = floor(Int, prob.N * (prob.K+1) / 2)
+    # initialize the folded signal `W`, its fft-plan and the dynamic phasors `X`
+    W   = zeros(complex(float(eltype(s))), N, D + 1)
+    P   = _FFTW.plan_fft!(W, 1)
+    X   = Dict(nh => similar(W, length(s), D + 1) for nh in h)
 
-    for (ni,ns) in enumerate(prob.s) if Δs < ni <= length(prob.s) - Δs
-        # determine the selected range of the signal with 'center' ni
-        rS  = (ni-Δs):(ni+Δs-1) 
-        # determine the Hadamar product of the osplines and the selected signal
-        hd  = Φ .* prob.s[rS] .* (-prob.F).^collect(0:prob.D)'
-        # sum the Hadamar product over o-spline degrees
-        shd = [sum(hd[nh:prob.N:end, :], dims=1) for nh in 1:prob.N]
-        # perform the fft and store the result at ni
-        X[ni,:,:] = _FFTW.fft(reduce(vcat,shd), [1]) / prob.N
-    end end
+    for ns in eachindex(s)
+        # fold the Hadamard product of the o-spline and the signal, the sample 
+        # `ns` itself is the first of the cycle
+        fill!(W, 0)
+        rJ  = max(0, ns + M - length(s)):min(size(Φ, 1) - 1, ns + M - 1)
+        for nd in axes(Φ, 2), j in rJ
+            W[mod(M - j, N) + 1, nd] += Φ[j + 1, nd] * s[ns + M - j]
+        end
+        # perform the fft and store the requested harmonics
+        P * W
+        for nh in h
+            X[nh][ns, :] .= @view W[nh + 1, :]
+        end
+    end
 
-    # return a dictionary of spliced arrays over the harmonic numbers
-    return Dict(nh => X[:,nh+1,:] for nh in prob.h)
+    return X
 end

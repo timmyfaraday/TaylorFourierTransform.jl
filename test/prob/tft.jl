@@ -164,7 +164,7 @@
         # derived input
         Φr(t)   = rem.(ω .*t .+ Φ.(t) .+ pi, 2 * pi) .- pi
         Fr(t)   = F + dΦ(t) / (2 * pi)
-        Rr(t)   = d2Φ(t) / (2 * pi)^2
+        Rr(t)   = d2Φ(t) / (2 * pi)
         Ξ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t)
         Ψ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t))
         S(t)    = real.(A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t) .+ 
@@ -227,7 +227,7 @@
         # derived input
         Φr(t)   = rem.(ω .*t .+ Φ.(t) .+ pi, 2 * pi) .- pi
         Fr(t)   = F + dΦ(t) / (2 * pi)
-        Rr(t)   = d2Φ(t) / (2 * pi)^2
+        Rr(t)   = d2Φ(t) / (2 * pi)
         Ξ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t)
         Ψ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t))
         S(t)    = real.(A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t) .+ 
@@ -290,7 +290,7 @@
         # derived input
         Φr(t)   = rem.(ω .* t .+ Φ.(t) .+ pi, 2 * pi) .- pi
         Fr(t)   = F + dΦ(t) / (2 * pi)
-        Rr(t)   = d2Φ(t) / (2 * pi)^2
+        Rr(t)   = d2Φ(t) / (2 * pi)
         Ξ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t)
         Ψ(t)    = A.(t) ./ 2 .* exp.(im .* Φ.(t))
         S(t)    = real.(A.(t) ./ 2 .* exp.(im .* Φ.(t)) .* exp.(im .* ω .* t) .+ 
