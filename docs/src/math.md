@@ -26,6 +26,18 @@
 The Taylor-Fourier Transform function `tft()` gives the up-to-Dth derivative of 
 the Hth-harmonic dynamic phasors `ξₕ⁽ᵈ⁾(t) ∈ ℂ, ∀ d ∈ {0,..,D}, h ∈ H`. 
 
+Here, the dth derivative of a dynamic phasor denotes the dth coefficient of the 
+Taylor polynomial of its anti-rotating dynamic phasor, times `d!`, rotated at the 
+harmonic frequency,
+```math
+\begin{aligned}
+    \psi^{(d)}_{h}(t)       =&  \frac{\mathrm{d}^{d}\psi^{(0)}_{h}(t)}{\mathrm{d}t^{d}}, \qquad
+    \xi^{(d)}_{h}(t)        =   \psi^{(d)}_{h}(t) \, \exp(j \omega_{h} t).
+\end{aligned}
+```
+Hence, `ξₕ⁽ᵈ⁾(t)` is not the derivative of the product `ψₕ⁽⁰⁾(t) exp(jωₕt)`, and the 
+derivatives of the phase `ϕₕ⁽ᵈ⁾(t)` do not include the rotation `ωₕ`.
+
 ### Zeroth Harmonic
 
 The up-to-Dth derivative of the zeroth-harmonic dynamic phasor 
@@ -75,7 +87,7 @@ hth-harmonic dynamic phasor.
 The first derivate of the hth-harmonic dynamic phasor `ξₕ⁽¹⁾(t)` is given by,
 ```math
 \begin{aligned}
-    \xi_{h}^{(1)}(t)        =&  \frac{\mathrm{d}\xi_{h}^{(0)}(t)}{\mathrm{d}t} \\
+    \xi_{h}^{(1)}(t)        =&  \psi_{h}^{(1)}(t) \, \exp(j \omega_{h} t) \\
                             =&  \frac{1}{2} \big( a^{(1)}_{h}(t) +
                                 j \, \phi^{(1)}_{h}(t) \, a^{(0)}_{h}(t)) \big)
                                 \, \exp(j \phi^{(0)}_{h}(t)).
@@ -108,7 +120,7 @@ Note that implicitly this means that `ϕₕ⁽¹⁾(t) = φₕ⁽¹⁾(t)`.
 The second derivate of the hth-harmonic dynamic phasor `ξₕ⁽²⁾(t)` is given by,
 ```math
 \begin{aligned}
-    \xi_{h}^{(2)}(t)        =&  \frac{\mathrm{d}\xi_{h}^{(1)}(t)}{\mathrm{d}t} \\
+    \xi_{h}^{(2)}(t)        =&  \psi_{h}^{(2)}(t) \, \exp(j \omega_{h} t) \\
                             =&  \frac{1}{2} \big( 
                                 a^{(2)}_{h}(t) - 
                                 \phi^{(1)}_{h}(t)^2 \, a^{(0)}_{h}(t) +
@@ -138,3 +150,14 @@ anti-rotating phase `φₕ⁽²⁾(t)` are, respectively,
 \end{aligned}
 ```
 Note that implicitly this means that `ϕₕ⁽²⁾(t) = φₕ⁽²⁾(t)`.
+
+### Frequency and Rate-Of-Change-Of-Frequency
+
+The frequency `fₕ(t)` and its rate of change `rₕ(t)` of the hth-harmonic are, 
+respectively,
+```math
+\begin{aligned}
+    f_{h}(t)                =&  \frac{\omega_{h} + \phi_{h}^{(1)}(t)}{2 \pi}, \qquad
+    r_{h}(t)                =   \frac{\mathrm{d}f_{h}(t)}{\mathrm{d}t} = \frac{\phi_{h}^{(2)}(t)}{2 \pi}.
+\end{aligned}
+```
