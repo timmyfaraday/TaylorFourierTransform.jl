@@ -1,7 +1,6 @@
 # TaylorFourierTransform.jl
 
 <a href="https://github.com/timmyfaraday/TaylorFourierTransform.jl/actions?query=workflow%3ACI"><img src="https://github.com/timmyfaraday/TaylorFourierTransform.jl/workflows/CI/badge.svg"></img></a>
-<a href="https://codecov.io/gh/timmyfaraday/TaylorFourierTransform.jl"><img src="https://img.shields.io/codecov/c/github/timmyfaraday/TaylorFourierTransform.jl?logo=Codecov"></img></a>
 <a href="https://timmyfaraday.github.io/TaylorFourierTransform.jl/"><img src="https://github.com/timmyfaraday/TaylorFourierTransform.jl/workflows/Documentation/badge.svg"></img></a>
 
 [![Active Development](https://img.shields.io/badge/Maintenance%20Level-Actively%20Developed-brightgreen.svg)](https://github.com/timmyfaraday/TaylorFourierTransform.jl)
